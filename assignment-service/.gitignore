@@ -1,0 +1,17 @@
+target/
+logs/
+*.log
+
+# Directorio de adjuntos en ejecucion local
+data/
+
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+
+.env

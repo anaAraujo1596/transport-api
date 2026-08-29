@@ -1,0 +1,97 @@
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+  error:
+    whitelabel:
+      enabled: false
+
+spring:
+  application:
+    name: order-service
+  main:
+    banner-mode: "off"
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:transport_orders}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=${DB_USE_SSL:false}
+    username: ${DB_USER:transport}
+    password: ${DB_PASSWORD:transport}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: order-service-pool
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      minimum-idle: 2
+      connection-timeout: 20000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 25
+        format_sql: false
+    show-sql: ${JPA_SHOW_SQL:false}
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+  mvc:
+    problemdetails:
+      enabled: false
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+
+security:
+  jwt:
+    # Debe ser identico en todos los servicios: es la clave con la que el auth-service firma.
+    secret: ${JWT_SECRET:clave-local-de-desarrollo-transport-api-cambiar}
+    issuer: ${JWT_ISSUER:transport-api}
+    expiration: ${JWT_EXPIRATION:1h}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: order-service
+    description: Gestion de ordenes de transporte
+
+logging:
+  # Log estructurado en JSON (formato ECS) por la salida estandar. Lo produce el encoder de
+  # Logback que trae Spring Boot, sin dependencias extra ni logback-spring.xml propio.
+  structured:
+    format:
+      console: ${LOG_STRUCTURED_FORMAT:ecs}
+    ecs:
+      service:
+        name: ${spring.application.name}
+        version: ${APP_VERSION:1.0.0}
+        environment: ${ENVIRONMENT:local}
+  level:
+    root: INFO
+    com.movilidad.transport.order: ${LOG_LEVEL_APP:DEBUG}
+    org.hibernate.SQL: ${LOG_LEVEL_SQL:WARN}
+  pattern:
+    # Solo se usa si se desactiva el log estructurado, comentando el bloque de arriba.
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{correlationId:-sin-correlacion}] %logger{40} - %msg%n"

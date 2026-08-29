@@ -1,0 +1,39 @@
+services:
+  mysql-drivers:
+    image: mysql:8.0
+    container_name: mysql-drivers
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: transport_drivers
+      MYSQL_USER: transport
+      MYSQL_PASSWORD: transport
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql-drivers-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ptransport"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  driver-service:
+    build: .
+    container_name: driver-service
+    depends_on:
+      mysql-drivers:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_HOST: mysql-drivers
+      DB_PORT: 3306
+      DB_NAME: transport_drivers
+      DB_USER: transport
+      DB_PASSWORD: transport
+      JWT_SECRET: clave-local-de-desarrollo-transport-api-cambiar
+      JWT_ISSUER: transport-api
+    ports:
+      - "8082:8082"
+
+volumes:
+  mysql-drivers-data:

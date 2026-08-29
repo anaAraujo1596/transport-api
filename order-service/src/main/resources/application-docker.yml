@@ -1,0 +1,15 @@
+# El log ya sale en JSON en todos los perfiles; aqui solo se baja el detalle, que en un
+# contenedor con trafico real seria ruido.
+spring:
+  jpa:
+    hibernate:
+      # En un entorno real esto pasa a "validate" con el esquema versionado aparte.
+      ddl-auto: ${JPA_DDL_AUTO:update}
+
+logging:
+  structured:
+    ecs:
+      service:
+        environment: ${ENVIRONMENT:docker}
+  level:
+    com.movilidad.transport.order: ${LOG_LEVEL_APP:INFO}

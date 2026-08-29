@@ -1,0 +1,87 @@
+server:
+  port: ${SERVER_PORT:8084}
+  shutdown: graceful
+  error:
+    whitelabel:
+      enabled: false
+
+spring:
+  application:
+    name: auth-service
+  main:
+    banner-mode: "off"
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+  mvc:
+    problemdetails:
+      enabled: false
+
+# Usuarios de la prueba. Se cargan en memoria al arrancar y las contrasenas se cifran con BCrypt
+# en ese momento. En un entorno real esto lo sustituye un directorio corporativo o un proveedor
+# de identidad, y solo cambia el UserDetailsService.
+auth:
+  users:
+    - username: ${ADMIN_USERNAME:admin}
+      password: ${ADMIN_PASSWORD:admin123}
+      roles:
+        - ADMIN
+        - OPERADOR
+    - username: ${OPERADOR_USERNAME:operador}
+      password: ${OPERADOR_PASSWORD:operador123}
+      roles:
+        - OPERADOR
+
+security:
+  jwt:
+    # Este servicio firma con esta clave y los demas verifican con ella: tiene que ser identica
+    # en los cuatro. En produccion se inyecta por variable de entorno, nunca desde el repositorio.
+    secret: ${JWT_SECRET:clave-local-de-desarrollo-transport-api-cambiar}
+    issuer: ${JWT_ISSUER:transport-api}
+    expiration: ${JWT_EXPIRATION:1h}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: auth-service
+    description: Emision de tokens de acceso
+
+logging:
+  # Log estructurado en JSON (formato ECS) por la salida estandar. Lo produce el encoder de
+  # Logback que trae Spring Boot, sin dependencias extra ni logback-spring.xml propio.
+  structured:
+    format:
+      console: ${LOG_STRUCTURED_FORMAT:ecs}
+    ecs:
+      service:
+        name: ${spring.application.name}
+        version: ${APP_VERSION:1.0.0}
+        environment: ${ENVIRONMENT:local}
+  level:
+    root: INFO
+    com.movilidad.transport.auth: ${LOG_LEVEL_APP:DEBUG}
+  pattern:
+    # Solo se usa si se desactiva el log estructurado, comentando el bloque de arriba.
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{correlationId:-sin-correlacion}] %logger{40} - %msg%n"

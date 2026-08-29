@@ -1,0 +1,31 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:assignments;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database-platform: org.hibernate.dialect.H2Dialect
+
+attachments:
+  storage-directory: ${java.io.tmpdir}/transport-attachments-test
+  max-file-size: 1MB
+
+clients:
+  order:
+    base-url: http://order-service.test
+  driver:
+    base-url: http://driver-service.test
+
+security:
+  jwt:
+    secret: clave-solo-para-pruebas-assignment-service-012345
+    issuer: transport-api-test
+    expiration: 30m
+
+logging:
+  level:
+    root: WARN
+    com.movilidad.transport.assignment: INFO

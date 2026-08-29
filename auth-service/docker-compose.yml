@@ -1,0 +1,17 @@
+# Este servicio no lleva base de datos: los usuarios de la prueba viven en memoria.
+services:
+  auth-service:
+    build: .
+    container_name: auth-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      # La clave debe ser identica en los cuatro servicios: aqui se firma y alla se verifica.
+      JWT_SECRET: clave-local-de-desarrollo-transport-api-cambiar
+      JWT_ISSUER: transport-api
+      JWT_EXPIRATION: 1h
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: admin123
+      OPERADOR_USERNAME: operador
+      OPERADOR_PASSWORD: operador123
+    ports:
+      - "8084:8084"

@@ -1,0 +1,136 @@
+name: transport-api
+
+# Levanta la API completa: los cuatro microservicios y la base de datos.
+#
+# Sobre la base: se usa una sola instancia de MySQL con un esquema y un usuario por servicio,
+# en vez de tres instancias separadas. La separacion logica se mantiene (ningun servicio puede
+# leer las tablas de otro: los permisos se lo impiden) y el stack cabe en una laptop. En un
+# despliegue real cada esquema viviria en su propia instancia; el cambio se reduce a duplicar
+# este bloque y ajustar DB_HOST.
+
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: transport-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    ports:
+      # Se publica en 3307 para no chocar con un MySQL instalado en la maquina.
+      - "${MYSQL_PORT:-3307}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - transport
+    restart: unless-stopped
+
+  auth-service:
+    build: ./auth-service
+    container_name: auth-service
+    # No depende de la base: sus usuarios viven en memoria.
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      JWT_SECRET: ${JWT_SECRET:-clave-local-de-desarrollo-transport-api-cambiar}
+      JWT_ISSUER: ${JWT_ISSUER:-transport-api}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-1h}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      OPERADOR_USERNAME: ${OPERADOR_USERNAME:-operador}
+      OPERADOR_PASSWORD: ${OPERADOR_PASSWORD:-operador123}
+    ports:
+      - "${AUTH_PORT:-8084}:8084"
+    networks:
+      - transport
+    restart: unless-stopped
+
+  order-service:
+    build: ./order-service
+    container_name: order-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: transport_orders
+      DB_USER: orders_app
+      DB_PASSWORD: orders_app
+      # La clave y el emisor tienen que ser los mismos que firma auth-service.
+      JWT_SECRET: ${JWT_SECRET:-clave-local-de-desarrollo-transport-api-cambiar}
+      JWT_ISSUER: ${JWT_ISSUER:-transport-api}
+    ports:
+      - "${ORDER_PORT:-8081}:8081"
+    networks:
+      - transport
+    restart: unless-stopped
+
+  driver-service:
+    build: ./driver-service
+    container_name: driver-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: transport_drivers
+      DB_USER: drivers_app
+      DB_PASSWORD: drivers_app
+      JWT_SECRET: ${JWT_SECRET:-clave-local-de-desarrollo-transport-api-cambiar}
+      JWT_ISSUER: ${JWT_ISSUER:-transport-api}
+    ports:
+      - "${DRIVER_PORT:-8082}:8082"
+    networks:
+      - transport
+    restart: unless-stopped
+
+  assignment-service:
+    build: ./assignment-service
+    container_name: assignment-service
+    # Espera a que los dos servicios que consulta esten sanos: arrancar antes solo produciria
+    # 503 durante los primeros segundos.
+    depends_on:
+      mysql:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+      driver-service:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: transport_assignments
+      DB_USER: assignments_app
+      DB_PASSWORD: assignments_app
+      # Dentro de la red de compose los servicios se alcanzan por su nombre y su puerto interno.
+      ORDER_SERVICE_URL: http://order-service:8081
+      DRIVER_SERVICE_URL: http://driver-service:8082
+      ATTACHMENTS_DIR: /app/data/attachments
+      JWT_SECRET: ${JWT_SECRET:-clave-local-de-desarrollo-transport-api-cambiar}
+      JWT_ISSUER: ${JWT_ISSUER:-transport-api}
+    volumes:
+      # Los adjuntos sobreviven al contenedor: sin esto se pierden en cada despliegue.
+      - assignment-attachments:/app/data/attachments
+    ports:
+      - "${ASSIGNMENT_PORT:-8083}:8083"
+    networks:
+      - transport
+    restart: unless-stopped
+
+networks:
+  transport:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  assignment-attachments:

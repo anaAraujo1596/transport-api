@@ -1,0 +1,22 @@
+auth:
+  users:
+    - username: operador
+      password: operador123
+      roles:
+        - OPERADOR
+    - username: admin
+      password: admin123
+      roles:
+        - ADMIN
+        - OPERADOR
+
+security:
+  jwt:
+    secret: clave-solo-para-pruebas-auth-service-0123456789ab
+    issuer: transport-api-test
+    expiration: 30m
+
+logging:
+  level:
+    root: WARN
+    com.movilidad.transport.auth: INFO

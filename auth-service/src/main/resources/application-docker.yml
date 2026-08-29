@@ -1,0 +1,9 @@
+# El log ya sale en JSON en todos los perfiles; aqui solo se baja el detalle, que en un
+# contenedor con trafico real seria ruido.
+logging:
+  structured:
+    ecs:
+      service:
+        environment: ${ENVIRONMENT:docker}
+  level:
+    com.movilidad.transport.auth: ${LOG_LEVEL_APP:INFO}
